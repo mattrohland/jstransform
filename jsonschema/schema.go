@@ -146,7 +146,18 @@ func schemaFromFile(schemaLoadPath string, oneOfType string, flatten bool) (*Sch
 		}
 
 		for _, one := range sj.OneOf {
-			subName := strings.Split(filepath.Base(one.FromRef), ".")[0]
+			var subName string
+			if strings.Contains(one.FromRef, "#") {
+				parts := strings.Split(one.FromRef, "#")
+				pointer := ""
+				if len(parts) > 1 {
+					pointer = parts[1]
+				}
+				pointerParts := strings.Split(strings.Trim(pointer, "/"), "/")
+				subName = pointerParts[len(pointerParts)-1]
+			} else {
+				subName = strings.Split(filepath.Base(one.FromRef), ".")[0]
+			}
 			if subName != oneOfType {
 				continue
 			}

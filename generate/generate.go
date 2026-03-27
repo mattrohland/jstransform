@@ -112,7 +112,7 @@ func BuildStructsWithArgs(args BuildArgs) error {
 		args.OutputDirGraphQL = args.OutputDir
 	}
 
-	packageName := filepath.Base(args.OutputDir)
+	packageName := strings.ReplaceAll(strings.ReplaceAll(filepath.Base(args.OutputDir), "-", ""), "_", "")
 
 	allOfTypes, oneOfTypes, properties, err := jsonschema.SchemaTypes(args.SchemaPath)
 	if err != nil {
@@ -256,7 +256,12 @@ func buildStructFile(childPath, name, packageName string, embeds []string, args 
 // Only minimal checking on naming is done rather it is assumed the name from the JSON schema is reasonable any
 // unacceptable names will likely fail during formatting.
 func exportedName(name string) string {
-	return strings.Title(name)
+	name = strings.ReplaceAll(name, "@", "at ")
+	name = strings.ReplaceAll(name, ":", "x ")
+	name = strings.ReplaceAll(name, "-", " ")
+	name = strings.ReplaceAll(name, ".", " ")
+	name = strings.Title(name)
+	return strings.ReplaceAll(name, " ", "")
 }
 
 // splitJSONPath takes a JSON path and returns an array of path items each of which represents a JSON object with the

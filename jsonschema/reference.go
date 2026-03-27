@@ -32,12 +32,36 @@ func dereference(schemaPath string, data json.RawMessage, oneOfType string, flat
 			return nil, fmt.Errorf("failed to retrieve ref at path %v: %v", refPath, err)
 		}
 
+		// check for self-reference to prevent infinite recursion
+		destPath := refPath[:len(refPath)-1]
+		splits := strings.SplitN(ref, "#", 2)
+		if len(splits) == 2 && splits[0] == "" { // internal ref
+			target := strings.Trim(splits[1], "/")
+			targetPath := strings.Split(target, "/")
+
+			var simpleDestPath []string
+			for _, p := range destPath {
+				if !strings.HasPrefix(p, "[") {
+					simpleDestPath = append(simpleDestPath, p)
+				}
+			}
+
+			if isPrefix(targetPath, simpleDestPath) {
+				data = jsonparser.Delete(data, refPath...)
+				obj := fmt.Sprintf(`{"%s": %q}`, fromRef, ref)
+				data, err = jsonparser.Set(data, []byte(obj), destPath...)
+				if err != nil {
+					return nil, fmt.Errorf("failed to set fromRef for self-reference at path %v: %v", destPath, err)
+				}
+				continue
+			}
+		}
+
 		resolved, err := resolveRef(ref, data, schemaPath, oneOfType, flatten)
 		if err != nil {
 			return nil, fmt.Errorf("failed to resolve ref %q at path %v: %v", ref, refPath, err)
 		}
 
-		destPath := refPath[:len(refPath)-1]
 		// It is necessary to delete the refKey reference so they are not refound
 		data = jsonparser.Delete(data, append(destPath, refKey)...)
 
@@ -189,6 +213,11 @@ func resolveRef(ref string, data json.RawMessage, schemaPath string, oneOfType s
 			return nil, fmt.Errorf("unable to expand reference filepath %q: %v", sourcePath, err)
 		}
 		if schemaPath == refPath {
+			if target == "" {
+				// Self-reference to the whole file, equivalent to {"$ref": "#"}
+				// to avoid infinite recursion, return an empty object.
+				return []byte("{}"), nil
+			}
 			source = data
 			break
 		}
@@ -224,4 +253,17 @@ func resolveRef(ref string, data json.RawMessage, schemaPath string, oneOfType s
 	}
 
 	return data, nil
+}
+
+// isPrefix checks if prefix is a prefix of path.
+func isPrefix(prefix, path []string) bool {
+	if len(prefix) > len(path) {
+		return false
+	}
+	for i := range prefix {
+		if prefix[i] != path[i] {
+			return false
+		}
+	}
+	return true
 }

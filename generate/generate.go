@@ -136,6 +136,9 @@ func BuildStructsWithArgs(args BuildArgs) error {
 
 	var embeds []string
 	for _, allOfPath := range allOfTypes {
+		if strings.HasPrefix(allOfPath, "#") {
+			continue
+		}
 		name := strings.Split(filepath.Base(allOfPath), ".")[0]
 		if newName, ok := args.StructNameMap[name]; ok {
 			name = newName
@@ -156,6 +159,9 @@ func BuildStructsWithArgs(args BuildArgs) error {
 	}
 
 	for _, oneOfPath := range oneOfTypes {
+		if strings.HasPrefix(oneOfPath, "#") {
+			continue
+		}
 		name := strings.Split(filepath.Base(oneOfPath), ".")[0]
 		if newName, ok := args.StructNameMap[name]; ok {
 			name = newName
@@ -256,8 +262,8 @@ func buildStructFile(childPath, name, packageName string, embeds []string, args 
 // Only minimal checking on naming is done rather it is assumed the name from the JSON schema is reasonable any
 // unacceptable names will likely fail during formatting.
 func exportedName(name string) string {
-	name = strings.ReplaceAll(name, "@", "at ")
-	name = strings.ReplaceAll(name, ":", "x ")
+	name = strings.ReplaceAll(name, "@", " at ")
+	name = strings.ReplaceAll(name, ":", " x ")
 	name = strings.ReplaceAll(name, "-", " ")
 	name = strings.ReplaceAll(name, ".", " ")
 	name = strings.Title(name)
